@@ -9,6 +9,8 @@ interface GameCardProps {
   bannerAlt: string;
   ctaLabel: string;
   ctaHref: "/servers" | "/guilds";
+  /** Selects which game's guilds the /guilds page shows (e.g. "wow", "gw2", "aion2") */
+  ctaGame?: string;
   accentLine: string;
   accentTag: string;
   /** "filled" = bg-white text-black; "outlined" = border+glass style */
@@ -24,10 +26,14 @@ export function GameCard({
   bannerAlt,
   ctaLabel,
   ctaHref,
+  ctaGame,
   accentLine,
   accentTag,
   ctaVariant = "outlined",
 }: GameCardProps) {
+  // `as never` avoids a union-type clash between the "/servers" and "/guilds" routes.
+  const linkSearch = (ctaGame ? { game: ctaGame } : undefined) as never;
+
   return (
     <article className="clip-angle-lg group relative flex flex-col overflow-hidden border border-white/[0.07] bg-[oklch(0.055_0_0)] shadow-[0_0_0_1px_rgba(255,255,255,0.03)_inset] transition duration-500 hover:shadow-[0_24px_64px_rgba(0,0,0,0.65),0_0_0_1px_rgba(255,255,255,0.06)_inset]">
       {/* Cyberpunk corner brackets */}
@@ -39,6 +45,7 @@ export function GameCard({
       {/* Banner image */}
       <Link
         to={ctaHref}
+        search={linkSearch}
         tabIndex={-1}
         className="relative block h-48 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 sm:h-56"
       >
@@ -82,6 +89,7 @@ export function GameCard({
           </p>
           <Link
             to={ctaHref}
+            search={linkSearch}
             className="mt-1 block font-display text-3xl tracking-display text-white leading-tight transition duration-300 hover:text-white"
           >
             {title}
@@ -94,6 +102,7 @@ export function GameCard({
 
         <Link
           to={ctaHref}
+          search={linkSearch}
           className={`relative mt-5 clip-cta inline-flex h-11 w-full items-center justify-center gap-2 font-tech text-ui-readable uppercase transition duration-300 ${
             ctaVariant === "filled"
               ? "bg-white text-black hover:bg-white/92 border border-transparent"

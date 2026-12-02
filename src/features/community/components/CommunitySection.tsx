@@ -16,9 +16,7 @@ export function CommunitySection({
       <div className="pointer-events-none absolute inset-0 grid-bg opacity-30" />
       <div className="relative mx-auto max-w-7xl px-6 py-14">
         <div className="mb-10">
-          <p className="font-tech text-label-readable uppercase text-muted-foreground">
-            {eyebrow}
-          </p>
+          <p className="font-tech text-label-readable uppercase text-muted-foreground">{eyebrow}</p>
           <h2 className="mt-1 font-display text-3xl tracking-display text-white sm:text-4xl">
             {heading}
           </h2>
