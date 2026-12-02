@@ -9,7 +9,7 @@ export function GameGuildsTab() {
   return (
     <CommunitySection
       eyebrow="Community Gaming"
-      heading="Game Guilds"
+      heading="Game Guilds TEST"
       description="Black Rose maintains in-game guilds across titles where the community plays together. Find your guild and apply to join."
     >
       <GameCard
