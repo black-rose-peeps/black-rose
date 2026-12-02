@@ -10,6 +10,12 @@ import { DiscordAppAnchor } from "@/features/shared/components/DiscordAppAnchor"
 import { DISCORD_VERIFICATION_CHANNEL_URL } from "@/features/auth/constants";
 import wwmGuildBanner from "@/assets/wwm-guild-header.jpg";
 import wwmTournamentBanner from "@/assets/wwm-tournament-header.jpg";
+import {
+  getGameGuilds,
+  buildApplicationTemplate,
+  type GameGuildConfig,
+  type GameGuildEntry,
+} from "@/features/community/constants/game-guilds";
 
 export const Route = createFileRoute("/guilds")({
   head: () => ({
@@ -18,60 +24,29 @@ export const Route = createFileRoute("/guilds")({
       {
         name: "description",
         content:
-          "Meet the Black Rose guilds active in Where Winds Meet. Noir, Noctis, Enigma, and Umbra — four guilds, one community.",
+          "Meet the Black Rose guilds across our community games: Where Winds Meet, World of Warcraft, Guild Wars 2, and Aion 2.",
       },
     ],
+  }),
+  validateSearch: (search: Record<string, unknown>): { game?: string } => ({
+    game: typeof search.game === "string" ? search.game : undefined,
   }),
   component: GuildsPage,
 });
 
 // ---------------------------------------------------------------------------
-// Static guild data — ordered: Noir, Noctis, Enigma, Umbra
+// Per-game images
 // ---------------------------------------------------------------------------
 
-interface Guild {
-  name: string;
-  guildKey: "Noir" | "Noctis" | "Enigma" | "Umbra";
-  description: string;
-}
+const GAME_ASSETS: Record<string, { card: string; watermark: string }> = {
+  wwm: { card: wwmTournamentBanner, watermark: wwmGuildBanner },
+  wow: { card: "/warcraft-header.jpg", watermark: "/warcraft-header.jpg" },
+  gw2: { card: "/guildwars2-header.jpg", watermark: "/guildwars2-header.jpg" },
+  aion2: { card: "/aion2-header.jpg", watermark: "/aion2-header.jpg" },
+};
 
-const WWM_GUILDS: Guild[] = [
-  {
-    name: "Noir",
-    guildKey: "Noir",
-    description:
-      "The founding guild of Black Rose in Where Winds Meet. Noir is open to members who want to be part of the community from the ground up and help shape how Black Rose grows in the game.",
-  },
-  {
-    name: "Noctis",
-    guildKey: "Noctis",
-    description:
-      "A guild for members who are active and engaged in the community. Noctis brings together players who enjoy group content and staying connected through events and regular play sessions.",
-  },
-  {
-    name: "Enigma",
-    guildKey: "Enigma",
-    description:
-      "A guild for players who enjoy diving deeper into the game's systems and strategies. Enigma brings together members who value preparation, coordination, and continuous improvement.",
-  },
-  {
-    name: "Umbra",
-    guildKey: "Umbra",
-    description:
-      "Built for players who prefer a focused, measured approach to the game. Umbra values consistency and teamwork, making it a solid home for dedicated Black Rose members.",
-  },
-];
-
-// Application template — pre-fills the guild name
-function buildApplicationTemplate(guildKey: Guild["guildKey"]): string {
-  return `IGN:
-UID:
-Class:
-Platform: PC / PS5 / Mobile
-Nationality:
-Already in the clan? (Yes/No):
-Applying for: BLKRose-${guildKey}
-Streaming Page: (Twitch, TikTok, Facebook, YouTube – optional)`;
+function guildsHref(config: GameGuildConfig) {
+  return config.slug === "wwm" ? "/guilds" : `/guilds?game=${config.slug}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -114,8 +89,16 @@ function CopyButton({ value, label = "Copy" }: { value: string; label?: string }
 // Application modal
 // ---------------------------------------------------------------------------
 
-function ApplyModal({ guild, onClose }: { guild: Guild; onClose: () => void }) {
-  const template = buildApplicationTemplate(guild.guildKey);
+function ApplyModal({
+  config,
+  guild,
+  onClose,
+}: {
+  config: GameGuildConfig;
+  guild: GameGuildEntry;
+  onClose: () => void;
+}) {
+  const template = buildApplicationTemplate(config, guild);
 
   // Close on Escape key
   useEffect(() => {
@@ -130,7 +113,7 @@ function ApplyModal({ guild, onClose }: { guild: Guild; onClose: () => void }) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Apply to BLKRose-${guild.guildKey}`}
+      aria-label={`Apply to ${guild.applyName}`}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -151,7 +134,7 @@ function ApplyModal({ guild, onClose }: { guild: Guild; onClose: () => void }) {
               Guild Application
             </p>
             <h2 className="mt-0.5 font-display text-2xl tracking-display text-white">
-              BLKRose-{guild.guildKey}
+              {guild.applyName}
             </h2>
           </div>
           <button
@@ -197,14 +180,16 @@ function ApplyModal({ guild, onClose }: { guild: Guild; onClose: () => void }) {
 // ---------------------------------------------------------------------------
 
 function GuildCard({
+  config,
   guild,
   index,
   onApply,
   isAuthenticated,
 }: {
-  guild: Guild;
+  config: GameGuildConfig;
+  guild: GameGuildEntry;
   index: number;
-  onApply: (guild: Guild) => void;
+  onApply: (guild: GameGuildEntry) => void;
   isAuthenticated: boolean;
 }) {
   const ordinal = String(index + 1).padStart(2, "0");
@@ -217,11 +202,11 @@ function GuildCard({
       <span className="pointer-events-none absolute bottom-0 left-0 z-10 h-5 w-5 border-b border-l border-white/15" />
       <span className="pointer-events-none absolute bottom-0 right-0 z-10 h-5 w-5 border-b border-r border-white/15" />
 
-      {/* WWM banner header */}
+      {/* Game banner header */}
       <div className="relative h-36 overflow-hidden">
         <img
-          src={wwmTournamentBanner}
-          alt="Where Winds Meet"
+          src={GAME_ASSETS[config.slug].card}
+          alt={config.title}
           className="h-full w-full object-cover object-center brightness-[0.55] saturate-[0.55] transition duration-700 group-hover:brightness-70 group-hover:saturate-80"
         />
         <div className="absolute inset-0 bg-linear-to-t from-[oklch(0.055_0_0)] via-[oklch(0.055_0_0/0.35)] to-transparent" />
@@ -250,16 +235,12 @@ function GuildCard({
 
         <div className="relative">
           <p className="font-tech text-label-readable uppercase tracking-[0.08em] text-muted-foreground">
-            Black Rose · WWM
+            Black Rose · {config.tag}
           </p>
           <h3 className="mt-1 font-display text-3xl tracking-display text-white leading-tight">
             {guild.name}
           </h3>
         </div>
-
-        {/* <div className="relative mt-4 border-t border-white/[0.07] pt-4 flex-1">
-          <p className="text-sm leading-6 text-white/50">{guild.description}</p>
-        </div> */}
       </div>
 
       {/* Card footer — Apply CTA always at the bottom */}
@@ -278,7 +259,7 @@ function GuildCard({
           ) : (
             <Link
               to="/login"
-              search={{ redirect_to: "/guilds" }}
+              search={{ redirect_to: guildsHref(config) }}
               className="clip-cta inline-flex h-10 w-full items-center justify-center gap-2 border border-white/15 bg-white/4 font-tech text-[10px] uppercase tracking-wider text-white/60 transition hover:border-white/25 hover:bg-white/8 hover:text-white"
             >
               Sign In to Apply
@@ -298,12 +279,12 @@ function GuildCard({
 function GuildsPage() {
   const session = useMemberSession();
   const isAuthenticated = session !== null;
-  const [activeGuild, setActiveGuild] = useState<Guild | null>(null);
+  const { game: gameParam } = Route.useSearch();
+  const config = getGameGuilds(gameParam ?? "wwm") ?? getGameGuilds("wwm")!;
+  const [activeGuild, setActiveGuild] = useState<GameGuildEntry | null>(null);
   const { data: games, isLoading, isError, refetch } = useActiveGames();
   const available =
-    !isLoading &&
-    !isError &&
-    games?.some((game) => game.is_active && game.slug === "where-winds-meet");
+    !isLoading && !isError && games?.some((game) => game.is_active && game.slug === config.dbSlug);
 
   if (!available)
     return (
@@ -346,11 +327,11 @@ function GuildsPage() {
           className="pointer-events-none absolute -right-20 top-0 h-128 w-lg opacity-[0.04]"
         />
 
-        {/* WWM banner watermark */}
+        {/* Game banner watermark */}
         <div
           className="pointer-events-none absolute inset-y-0 right-0 w-1/2 opacity-[0.12]"
           style={{
-            backgroundImage: `url(${wwmGuildBanner})`,
+            backgroundImage: `url(${GAME_ASSETS[config.slug].watermark})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
             maskImage: "linear-gradient(to right, transparent, black)",
@@ -369,15 +350,16 @@ function GuildsPage() {
           </h1>
 
           <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground md:text-lg">
-            Black Rose runs four active guilds in Where Winds Meet. Find your guild, apply, and rise
-            together in the world.
+            {config.guilds.length === 1
+              ? `Black Rose has an active guild in ${config.title}. Apply and rise together in the world.`
+              : `Black Rose runs ${config.guilds.length} active guilds in ${config.title}. Find your guild, apply, and rise together in the world.`}
           </p>
 
           {/* Stats strip — 2 items, full-width on mobile */}
           <div className="mt-10 grid w-full max-w-xl grid-cols-2 divide-x divide-white/8 border border-white/8 bg-white/2.5 sm:inline-grid sm:w-auto">
             {[
-              { label: "Active Guilds", value: WWM_GUILDS.length },
-              { label: "Platform", value: "PC · PS5 · Mobile" },
+              { label: "Active Guilds", value: config.guilds.length },
+              { label: "Platform", value: config.platform },
             ].map((s) => (
               <div key={s.label} className="px-4 py-4 sm:px-6 sm:py-5">
                 <div className="font-display text-2xl tracking-display sm:text-3xl md:text-4xl">
@@ -399,7 +381,7 @@ function GuildsPage() {
         <div className="relative mx-auto max-w-7xl px-6 py-14">
           <div className="mb-8">
             <p className="font-tech text-label-readable uppercase text-muted-foreground">
-              Where Winds Meet
+              {config.title}
             </p>
             <h2 className="mt-1 font-display text-3xl tracking-display text-white">
               Active Guilds
@@ -407,9 +389,10 @@ function GuildsPage() {
           </div>
 
           <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-            {WWM_GUILDS.map((guild, i) => (
+            {config.guilds.map((guild, i) => (
               <GuildCard
                 key={guild.name}
+                config={config}
                 guild={guild}
                 index={i}
                 onApply={setActiveGuild}
@@ -417,18 +400,15 @@ function GuildsPage() {
               />
             ))}
           </div>
-
-          {/* <p className="mt-10 text-center font-tech text-[10px] uppercase tracking-wider text-white/20">
-            Guild membership is managed through the Black Rose Discord. Apply using the form on each
-            card, then post it in the verification channel.
-          </p> */}
         </div>
       </main>
 
       <Footer />
 
       {/* ── Application modal ──────────────────────────────── */}
-      {activeGuild && <ApplyModal guild={activeGuild} onClose={() => setActiveGuild(null)} />}
+      {activeGuild && (
+        <ApplyModal config={config} guild={activeGuild} onClose={() => setActiveGuild(null)} />
+      )}
     </div>
   );
 }

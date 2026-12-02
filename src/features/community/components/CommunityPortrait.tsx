@@ -64,9 +64,7 @@ export function CommunityPortrait() {
               <p className="font-tech text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
                 Black Rose Guild
               </p>
-              <p className="mt-1 font-display text-2xl tracking-[0.06em] text-white">
-                Rise as One
-              </p>
+              <p className="mt-1 font-display text-2xl tracking-[0.06em] text-white">Rise as One</p>
             </div>
             <p className="max-w-sm text-right text-[10px] font-tech uppercase tracking-[0.18em] text-white/40 md:text-xs">
               One community · One standard · One legacy

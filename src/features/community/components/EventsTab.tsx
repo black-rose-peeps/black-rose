@@ -51,11 +51,7 @@ export function EventsTab() {
     >
       <div className="grid gap-8 col-span-full">
         {EVENTS.slice(0, visibleCount).map((event, index) => (
-          <EventCard
-            key={event.title}
-            {...event}
-            index={index + 1}
-          />
+          <EventCard key={event.title} {...event} index={index + 1} />
         ))}
       </div>
 
