@@ -1,72 +1,58 @@
 import { GameCard } from "./GameCard";
 import { CommunitySection } from "./CommunitySection";
-import wwmBanner from "@/assets/wwm-tournament-header.jpg";
-import warcraftHeader from "/warcraft-header.jpg";
-import guildWars2Header from "/guildwars2-header.jpg";
-import aion2Header from "/aion2-header.jpg";
+import { useGamesWithGuilds } from "@/features/admin/features/games/hooks/useGames";
+import { getAccentStyle } from "../constants/accent-styles";
+
+function joinNames(names: string[]) {
+  if (names.length <= 1) return names[0] ?? "";
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
+}
 
 export function GameGuildsTab() {
+  const { data: games, isLoading, isError } = useGamesWithGuilds();
+
   return (
     <CommunitySection
       eyebrow="Community Gaming"
       heading="Game Guilds"
       description="Black Rose maintains in-game guilds across titles where the community plays together. Find your guild and apply to join."
     >
-      <GameCard
-        title="Where Winds Meet"
-        subtitle="Community · In-Game Guilds"
-        description="Four active Black Rose guilds in Where Winds Meet — Noir, Noctis, Enigma, and Umbra. Apply through the verification channel to join your guild."
-        tag="WWM"
-        bannerSrc={wwmBanner}
-        bannerAlt="Where Winds Meet"
-        ctaLabel="View Guilds"
-        ctaHref="/guilds"
-        ctaGame="wwm"
-        accentLine="from-cyan-400/80 via-cyan-400/20 to-transparent"
-        accentTag="border-cyan-400/35 text-cyan-100 bg-cyan-500/8"
-      />
+      {isLoading && <p className="col-span-full text-sm text-muted-foreground">Loading guilds…</p>}
+      {isError && (
+        <p role="alert" className="col-span-full text-sm text-muted-foreground">
+          Unable to load guilds. Please try again later.
+        </p>
+      )}
+      {!isLoading && !isError && games?.length === 0 && (
+        <p className="col-span-full text-sm text-muted-foreground">No guilds available yet.</p>
+      )}
 
-      <GameCard
-        title="World of Warcraft Forever"
-        subtitle="Community · In-Game Guilds"
-        description="Black Rose has a guild in World of Warcraft Forever: BlackRose. Apply through the verification channel to join."
-        tag="WoW"
-        bannerSrc={warcraftHeader}
-        bannerAlt="World of Warcraft Forever"
-        ctaLabel="View Guilds"
-        ctaHref="/guilds"
-        ctaGame="wow"
-        accentLine="from-amber-400/80 via-amber-400/20 to-transparent"
-        accentTag="border-amber-400/35 text-amber-200 bg-amber-500/8"
-      />
+      {games?.map((game) => {
+        const names = game.guilds.map((guild) => guild.name);
+        const description =
+          names.length === 1
+            ? `Black Rose has a guild in ${game.name}: ${names[0]}. Apply through the verification channel to join.`
+            : `${names.length} active Black Rose guilds in ${game.name} — ${joinNames(names)}. Apply through the verification channel to join your guild.`;
+        const { accentLine, accentTag } = getAccentStyle(game.accent_class);
 
-      <GameCard
-        title="Guild Wars 2"
-        subtitle="Community · In-Game Guilds"
-        description="Black Rose has a guild in Guild Wars 2: BlackRose. Apply through the verification channel to join."
-        tag="GW2"
-        bannerSrc={guildWars2Header}
-        bannerAlt="Guild Wars 2"
-        ctaLabel="View Guilds"
-        ctaHref="/guilds"
-        ctaGame="gw2"
-        accentLine="from-red-400/80 via-red-400/20 to-transparent"
-        accentTag="border-red-400/35 text-red-200 bg-red-500/8"
-      />
-
-      <GameCard
-        title="Aion 2"
-        subtitle="Community · In-Game Guilds"
-        description="Five Black Rose guilds in Aion 2: Noctis, Umbra, BlackRose, Remnants, and Monarchs. Apply through the verification channel to join your guild."
-        tag="AION 2"
-        bannerSrc={aion2Header}
-        bannerAlt="Aion 2"
-        ctaLabel="View Guilds"
-        ctaHref="/guilds"
-        ctaGame="aion2"
-        accentLine="from-violet-400/80 via-violet-400/20 to-transparent"
-        accentTag="border-violet-400/35 text-violet-200 bg-violet-500/8"
-      />
+        return (
+          <GameCard
+            key={game.id}
+            title={game.name}
+            subtitle="Community · In-Game Guilds"
+            description={description}
+            tag={game.short_tag || game.display_name}
+            bannerSrc={game.guild_card_image || game.tournament_header_image || ""}
+            bannerAlt={game.name}
+            ctaLabel="View Guilds"
+            ctaHref="/guilds"
+            ctaGame={game.slug}
+            accentLine={accentLine}
+            accentTag={accentTag}
+          />
+        );
+      })}
     </CommunitySection>
   );
 }
