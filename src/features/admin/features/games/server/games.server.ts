@@ -5,7 +5,13 @@ import {
 } from "@/features/auth/server/trusted-session.server";
 import { requireUuid } from "@/features/game-membership/rules";
 import { parseCreateGameInput, parseUpdateGameInput } from "../utils/game-input";
-import type { CreateGameInput, Game, GameRole, UpdateGameInput } from "../services/games.service";
+import type {
+  CreateGameInput,
+  Game,
+  GameGuild,
+  GameRole,
+  UpdateGameInput,
+} from "../services/games.service";
 
 async function adminClient() {
   assertTrustedOrigin();
@@ -116,4 +122,107 @@ export async function removeGameRole(roleId: string): Promise<void> {
   // A concurrent profile save may have referenced the role after the preflight.
   if (removed.error?.code === "23503") return retire();
   if (removed.error) throw new Error(removed.error.message);
+}
+
+// ── Guilds ──────────────────────────────────────────────────────────────────
+
+function guildText(value: unknown, label: string): string {
+  if (typeof value !== "string" || !value.trim() || value.length > 100 || /[\r\n\t]/.test(value))
+    throw new Error(`Enter a valid ${label} of at most 100 characters.`);
+  return value.trim();
+}
+
+function guildError(error: { code?: string; message: string }): never {
+  if (error.code === "23505") throw new Error("This game already has a guild with that name.");
+  throw new Error(error.message);
+}
+
+export async function addGameGuild(
+  gameId: string,
+  name: string,
+  applyName: string,
+): Promise<GameGuild> {
+  const client = await adminClient();
+  requireUuid(gameId, "gameId");
+  const cleanName = guildText(name, "guild name");
+  const cleanApplyName = guildText(applyName, "apply name");
+
+  const { data: last, error: lastError } = await client
+    .from("game_guilds")
+    .select("sort_order")
+    .eq("game_id", gameId)
+    .order("sort_order", { ascending: false })
+    .limit(1);
+  if (lastError) throw new Error(lastError.message);
+  const sortOrder = last?.length ? Number(last[0].sort_order) + 1 : 0;
+
+  const { data, error } = await client
+    .from("game_guilds")
+    .insert({
+      game_id: gameId,
+      name: cleanName,
+      apply_name: cleanApplyName,
+      sort_order: sortOrder,
+      is_active: true,
+    })
+    .select()
+    .single();
+  if (error) guildError(error);
+  return data as GameGuild;
+}
+
+export async function updateGameGuild(
+  guildId: string,
+  input: { name?: string; apply_name?: string; is_active?: boolean },
+): Promise<GameGuild> {
+  const client = await adminClient();
+  requireUuid(guildId, "guildId");
+  const update: { name?: string; apply_name?: string; is_active?: boolean } = {};
+  if (input.name !== undefined) update.name = guildText(input.name, "guild name");
+  if (input.apply_name !== undefined) update.apply_name = guildText(input.apply_name, "apply name");
+  if (input.is_active !== undefined) {
+    if (typeof input.is_active !== "boolean") throw new Error("Invalid active flag.");
+    update.is_active = input.is_active;
+  }
+  if (Object.keys(update).length === 0) throw new Error("Nothing to update.");
+
+  const { data, error } = await client
+    .from("game_guilds")
+    .update(update)
+    .eq("id", guildId)
+    .select()
+    .single();
+  if (error) guildError(error);
+  return data as GameGuild;
+}
+
+export async function removeGameGuild(guildId: string): Promise<void> {
+  const client = await adminClient();
+  requireUuid(guildId, "guildId");
+  const { error } = await client.from("game_guilds").delete().eq("id", guildId);
+  if (error) throw new Error(error.message);
+}
+
+export async function reorderGameGuilds(gameId: string, orderedIds: string[]): Promise<void> {
+  const client = await adminClient();
+  requireUuid(gameId, "gameId");
+  if (!Array.isArray(orderedIds) || orderedIds.length > 100)
+    throw new Error("Invalid guild order.");
+  const ids = orderedIds.map((id) => requireUuid(id, "guildId"));
+  if (new Set(ids).size !== ids.length) throw new Error("Invalid guild order.");
+
+  // Every id must belong to this game.
+  const { data, error } = await client.from("game_guilds").select("id").eq("game_id", gameId);
+  if (error) throw new Error(error.message);
+  const owned = new Set((data ?? []).map((row: { id: string }) => row.id));
+  if (ids.some((id) => !owned.has(id)))
+    throw new Error("One or more guilds do not belong to this game.");
+
+  const results = await Promise.all(
+    ids.map((id, index) =>
+      client.from("game_guilds").update({ sort_order: index }).eq("id", id).eq("game_id", gameId),
+    ),
+  );
+  const failed = results.find((result) => result.error);
+  if (failed?.error) throw new Error(failed.error.message);
 }

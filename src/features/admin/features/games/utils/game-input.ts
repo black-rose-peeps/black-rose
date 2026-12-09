@@ -12,6 +12,10 @@ const TEXT_FIELDS = [
   "accent_class",
   "tournament_header_image",
   "icon",
+  "guild_template",
+  "guild_platform",
+  "short_tag",
+  "guild_card_image",
 ] as const;
 const NULLABLE = new Set<string>([
   "identity_group",
@@ -20,7 +24,17 @@ const NULLABLE = new Set<string>([
   "identity_helper_text",
   "tournament_header_image",
   "icon",
+  "guild_template",
+  "guild_platform",
+  "short_tag",
+  "guild_card_image",
 ]);
+const MAX_LENGTH: Record<string, number> = {
+  identity_helper_text: 1000,
+  guild_template: 2000,
+  guild_platform: 100,
+  short_tag: 30,
+};
 
 export function parseUpdateGameInput(value: unknown): UpdateGameInput {
   if (!value || typeof value !== "object" || Array.isArray(value))
@@ -37,10 +51,7 @@ export function parseUpdateGameInput(value: unknown): UpdateGameInput {
       result[key] = null;
       continue;
     }
-    if (
-      typeof input[key] !== "string" ||
-      input[key].length > (key === "identity_helper_text" ? 1000 : 500)
-    )
+    if (typeof input[key] !== "string" || input[key].length > (MAX_LENGTH[key] ?? 500))
       throw new Error(`Invalid ${key}.`);
     const text = input[key].trim();
     if (!NULLABLE.has(key) && !text) throw new Error(`${key} is required.`);
@@ -48,6 +59,8 @@ export function parseUpdateGameInput(value: unknown): UpdateGameInput {
   }
   if (result.slug !== undefined && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(result.slug)))
     throw new Error("Use a lowercase, hyphen-separated game slug.");
+  if (typeof result.guild_template === "string" && !result.guild_template.includes("{guild}"))
+    throw new Error("The guild template must include {guild} so the guild name can be filled in.");
   if (input.is_active !== undefined) {
     if (typeof input.is_active !== "boolean") throw new Error("Invalid active flag.");
     result.is_active = input.is_active;
