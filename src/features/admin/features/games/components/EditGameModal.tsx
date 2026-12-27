@@ -45,6 +45,7 @@ import {
 } from "../services/game-icon-image.service";
 import type { GameWithRoles, GameFormData } from "../types";
 import { GameProfileFieldEditor, validateGameProfileFields } from "./GameProfileFieldEditor";
+import { GameGuildsEditor } from "./GameGuildsEditor";
 import { ACCENT_CLASS_OPTIONS, IDENTITY_GROUP_OPTIONS } from "../constants";
 
 interface EditGameModalProps {
@@ -316,9 +317,10 @@ export function EditGameModal({ game, open, onOpenChange, onSuccess }: EditGameM
         <form onSubmit={handleSubmit} className="flex flex-col min-h-0">
           <AdaptiveModalBody>
             <Tabs defaultValue="basic" className="w-full flex flex-col min-h-0">
-              <TabsList className="grid w-full grid-cols-2 shrink-0">
+              <TabsList className="grid w-full grid-cols-3 shrink-0">
                 <TabsTrigger value="basic">Basic Info</TabsTrigger>
                 <TabsTrigger value="identity">Identity</TabsTrigger>
+                <TabsTrigger value="guilds">Guilds</TabsTrigger>
               </TabsList>
               <TabsContent value="basic" className="space-y-4 mt-4 overflow-y-auto min-h-0">
                 <GameProfileFieldEditor
@@ -628,6 +630,9 @@ export function EditGameModal({ game, open, onOpenChange, onSuccess }: EditGameM
                     rows={3}
                   />
                 </div>
+              </TabsContent>
+              <TabsContent value="guilds" className="mt-4 overflow-y-auto min-h-0">
+                {currentGame ? <GameGuildsEditor key={currentGame.id} game={currentGame} /> : null}
               </TabsContent>
             </Tabs>
           </AdaptiveModalBody>
