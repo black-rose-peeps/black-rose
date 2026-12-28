@@ -1,28 +1,15 @@
-import { Link } from "@tanstack/react-router";
 import { usePalworldServers } from "../hooks/usePalworldServers";
 import { useActiveGames } from "@/features/admin/features/games/hooks/useGames";
 import type { Game } from "@/features/admin/features/games/services/games.service";
-import { useState, memo, type MouseEvent } from "react";
+import { useRef, useState, memo } from "react";
 import { useWoWForeverCountdown } from "../hooks/useWoWForeverCountdown";
-import {
-  isWoWForever,
-  getWoWForeverCountdown,
-  WOW_FOREVER_PAGE_PATH,
-} from "../utils/wow-forever-launch";
+import { isWoWForever } from "../utils/wow-forever-launch";
+import { CommunityGameLink, type CommunityGame } from "./CommunityGameLink";
+import { GameBrowserDialog } from "./GameBrowserDialog";
 
 // ---------------------------------------------------------------------------
 // Game registry
 // ---------------------------------------------------------------------------
-
-interface CommunityGame {
-  id: string;
-  label: string;
-  icon: string;
-  hasServers: boolean;
-  isWoWForever: boolean;
-  subtitle?: string;
-  href: "/servers" | "/tournaments" | "/guilds" | "/community";
-}
 
 // Helper function to convert Game to CommunityGame
 function gameToCommunityGame(game: Game): CommunityGame {
@@ -50,6 +37,7 @@ function gameToCommunityGame(game: Game): CommunityGame {
   return {
     id: game.id,
     label: game.display_name,
+    searchText: `${game.display_name} ${game.name} ${game.slug}`.toLowerCase(),
     icon: game.icon || "/BR Text white.png", // Fallback icon if none provided
     hasServers,
     isWoWForever: isForever,
@@ -129,30 +117,15 @@ const FloatingGameIcon = memo(function FloatingGameIcon({
     </>
   );
 
-  // A sleeping tab or a delayed timer must never open the expired promotion.
-  function guardPromotionExpiry(event: MouseEvent<HTMLAnchorElement>) {
-    if (!getWoWForeverCountdown(Date.now())) {
-      event.currentTarget.setAttribute("href", "/community");
-      event.currentTarget.removeAttribute("target");
-      event.currentTarget.removeAttribute("rel");
-    }
-  }
-
-  return launchCountdown ? (
-    <a
-      href={WOW_FOREVER_PAGE_PATH}
-      aria-label={game.label}
-      className="group relative z-20 flex items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/60"
-      onClick={guardPromotionExpiry}
-      onAuxClick={guardPromotionExpiry}
-      onContextMenu={guardPromotionExpiry}
+  return (
+    <CommunityGameLink
+      game={game}
+      launchCountdown={launchCountdown}
+      className="group relative z-20 flex items-center"
+      launchClassName="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/60"
     >
       {contents}
-    </a>
-  ) : (
-    <Link to={game.href} aria-label={game.label} className="group relative z-20 flex items-center">
-      {contents}
-    </Link>
+    </CommunityGameLink>
   );
 });
 
@@ -180,12 +153,11 @@ export function HeroGameServersWidget() {
     .filter((game) => game.is_active)
     .map(gameToCommunityGame);
 
-  // State for showing more games
-  const [showAll, setShowAll] = useState(false);
-
-  // Determine which games to show
-  const visibleGames = showAll ? communityGames : communityGames.slice(0, MAX_VISIBLE_GAMES);
-  const hasMoreGames = communityGames.length > MAX_VISIBLE_GAMES;
+  // The rail stays a fixed height; the rest of the catalog lives in the browser panel.
+  const [browserOpen, setBrowserOpen] = useState(false);
+  const browseButtonRef = useRef<HTMLButtonElement>(null);
+  const visibleGames = communityGames.slice(0, MAX_VISIBLE_GAMES);
+  const hiddenCount = communityGames.length - visibleGames.length;
 
   return (
     <div className="absolute left-3 top-20 md:left-8 md:top-24 z-10 flex flex-col gap-1.5 md:gap-2">
@@ -216,21 +188,32 @@ export function HeroGameServersWidget() {
                   isLoadingServers={game.hasServers ? isLoadingServers : undefined}
                 />
               ))}
-              {hasMoreGames && (
+              {hiddenCount > 0 && (
                 <button
-                  onClick={() => setShowAll(!showAll)}
-                  className="h-12 w-12 md:h-14 md:w-14 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 transition-all duration-200 flex items-center justify-center text-white/50 hover:text-white group cursor-pointer"
-                  aria-label={showAll ? "Show less" : "Show more games"}
+                  ref={browseButtonRef}
+                  type="button"
+                  onClick={() => setBrowserOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-label={`Browse all ${communityGames.length} games`}
+                  className="h-12 w-12 md:h-14 md:w-14 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 transition-colors duration-200 flex items-center justify-center text-white/70 hover:text-white cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/60"
                 >
-                  <span className="font-tech text-xl md:text-xl font-medium">
-                    {showAll ? "-" : "+"}
-                  </span>
+                  <span className="font-tech text-base font-medium">+{hiddenCount}</span>
                 </button>
               )}
             </>
           )}
         </div>
       </div>
+
+      <GameBrowserDialog
+        open={browserOpen && hiddenCount > 0}
+        onOpenChange={setBrowserOpen}
+        returnFocusRef={browseButtonRef}
+        games={communityGames}
+        onlineCount={onlineCount}
+        totalServers={totalServers}
+        isLoadingServers={isLoadingServers}
+      />
     </div>
   );
 }
