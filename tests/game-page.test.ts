@@ -24,8 +24,8 @@ const f = {
   tournaments: [] as unknown[],
   session: null as unknown,
   serversEnabled: [] as boolean[],
-  countQuery: [] as unknown[],
-  countResult: { count: 7, error: null } as { count: number | null; error: unknown },
+  queries: [] as unknown[][],
+  tables: {} as Record<string, { data: unknown; error?: unknown }>,
 };
 Object.assign(globalThis, { __gamePage: f });
 const react = import.meta.resolve("react");
@@ -63,7 +63,7 @@ const mocks: [string, string][] = [
   ],
   [
     "@/lib/supabase-admin",
-    `const f=globalThis.__gamePage;export const getSupabaseAdmin=()=>{const q={from(t){f.countQuery.push(['from',t]);return q},select(c,o){f.countQuery.push(['select',c,o]);return q},eq(k,v){f.countQuery.push(['eq',k,v]);return q},then(r){r(f.countResult)}};return q};`,
+    `const f=globalThis.__gamePage;export const getSupabaseAdmin=()=>({from(table){const log=[table];f.queries.push(log);let range=null;const q={then(res){const t=f.tables[table]??{data:[]};res({error:null,...t,data:range&&Array.isArray(t.data)?t.data.slice(range[0],range[1]+1):t.data})}};for(const m of ['select','eq','in','order','range','maybeSingle'])q[m]=(...a)=>{log.push([m,...a]);if(m==='range')range=a;return q};return q}});`,
   ],
 ];
 const hooks = registerHooks({
@@ -76,8 +76,7 @@ const hooks = registerHooks({
 });
 const { GamePage } = await import("../src/features/games/components/GamePage");
 const { selectGameTournaments } = await import("../src/features/games/utils/game-tournaments");
-const { countAcceptedPlayers } =
-  await import("../src/features/games/server/game-player-count.server");
+const { countGamePlayers } = await import("../src/features/games/server/game-player-count.server");
 const { parseGameIdInput } = await import("../src/features/games/utils/game-id");
 hooks.deregister();
 
@@ -98,8 +97,8 @@ test.beforeEach(() => {
     tournaments: [],
     session: null,
     serversEnabled: [],
-    countQuery: [],
-    countResult: { count: 7, error: null },
+    queries: [],
+    tables: {},
   });
 });
 
@@ -131,6 +130,9 @@ test("a game with no activity invites the first players instead of listing zeroe
   const html = render();
   assert.match(html, /Be one of the first in Valorant/);
   assert.doesNotMatch(html, /<dl|<h2/);
+  f.players = ok(47);
+  assert.match(render(), /Nothing scheduled for Valorant yet/);
+  assert.doesNotMatch(render(), /Be one of the first/);
 });
 
 test("a failed count is hidden and a failed section is reported, never shown as empty", () => {
@@ -158,17 +160,129 @@ test("tournaments match by game ID, fall back to the name, and put joinable even
   assert.deepEqual(ids, ["live", "legacy", "done"]);
 });
 
-test("the public player count reads only a number of accepted members of an active game", async () => {
-  assert.equal(await countAcceptedPlayers(game.id), 7);
-  assert.deepEqual(f.countQuery, [
-    ["from", "game_memberships"],
-    ["select", "game_id, games!inner(is_active)", { count: "exact", head: true }],
-    ["eq", "game_id", game.id],
-    ["eq", "status", "accepted"],
-    ["eq", "games.is_active", true],
-  ]);
-  f.countResult = { count: null, error: { message: "secret detail" } };
-  await assert.rejects(countAcceptedPlayers(game.id), /Could not load the player count/);
+const GUILD = "1193921905795792906";
+const VALORANT_ROLE = "1465129387182522450";
+const uuid = (n: number) => `${String(n).padStart(8, "0")}-1111-4111-8111-111111111111`;
+const catalog = (slug: string, is_active = true) => ({
+  data: { slug, name: slug, display_name: slug, is_active },
+});
+
+/** Runs with a fake Discord and a clock far enough ahead that earlier cached counts expired. */
+async function withDiscord<T>(
+  reply: (url: string) => Response,
+  hour: number,
+  run: () => Promise<T>,
+) {
+  const real = { fetch: globalThis.fetch, now: Date.now, warn: console.warn };
+  const env = { token: process.env.DISCORD_BOT_TOKEN, guild: process.env.DISCORD_GUILD_ID };
+  const urls: string[] = [];
+  const start = real.now();
+  process.env.DISCORD_BOT_TOKEN = "test-token";
+  process.env.DISCORD_GUILD_ID = GUILD;
+  Date.now = () => start + hour * 3_600_000;
+  console.warn = () => {};
+  globalThis.fetch = (async (url: unknown) => {
+    urls.push(String(url));
+    return reply(String(url));
+  }) as typeof fetch;
+  try {
+    return { result: await run(), urls };
+  } finally {
+    globalThis.fetch = real.fetch;
+    Date.now = real.now;
+    console.warn = real.warn;
+    for (const [key, value] of [
+      ["DISCORD_BOT_TOKEN", env.token],
+      ["DISCORD_GUILD_ID", env.guild],
+    ] as const)
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+  }
+}
+
+test("players are accepted members plus team players, counted once, or Discord's total if larger", async () => {
+  f.tables = {
+    games: catalog("valorant"),
+    game_memberships: { data: [{ member_id: "a" }, { member_id: "b" }] },
+    team_members: { data: [{ user_id: "b" }, { user_id: "c" }, { user_id: "c" }] },
+  };
+  const small = await withDiscord(
+    () => Response.json({ [VALORANT_ROLE]: 2 }),
+    1,
+    () => countGamePlayers(uuid(1)),
+  );
+  assert.equal(small.result, 3);
+  const large = await withDiscord(
+    () => Response.json({ [VALORANT_ROLE]: 656 }),
+    2,
+    async () => [await countGamePlayers(uuid(2)), await countGamePlayers(uuid(3))],
+  );
+  assert.deepEqual(large.result, [656, 656]);
+  // One totals-only request serves every game; members are never listed.
+  assert.deepEqual(large.urls, [`https://discord.com/api/v10/guilds/${GUILD}/roles/member-counts`]);
+  const queries = JSON.stringify(f.queries);
+  assert.ok(queries.includes('["eq","status","accepted"]'));
+  assert.ok(queries.includes('["in","status",["captain","active"]]'));
+});
+
+test("a Discord outage falls back to website players, and a game without a role has no count", async () => {
+  f.tables = {
+    games: catalog("valorant"),
+    team_members: { data: Array.from({ length: 1001 }, (_, i) => ({ user_id: `u${i}` })) },
+  };
+  const down = await withDiscord(
+    () => new Response("{}", { status: 503 }),
+    3,
+    async () => [await countGamePlayers(uuid(4)), await countGamePlayers(uuid(5))],
+  );
+  assert.deepEqual(down.result, [1001, 1001]);
+  assert.equal(down.urls.length, 1);
+  f.tables.games = catalog("teamfight-tactics");
+  const noRole = await withDiscord(
+    () => Response.json([]),
+    4,
+    () => countGamePlayers(uuid(6)),
+  );
+  assert.deepEqual([noRole.result, noRole.urls.length], [0, 1]);
+});
+
+test("a newly added game finds its Discord role by name, unless the match is unclear", async () => {
+  const roles = [
+    { id: "10", name: "🎮 Once-Human" },
+    { id: "11", name: "Dota" },
+    { id: "12", name: "dota" },
+    { id: "13", name: "Rust", managed: true },
+    { id: "14", name: "CS2" },
+  ];
+  const counts = { 10: 99, 11: 91, 12: 5, 13: 1, 14: 69 };
+  const games: [string, Record<string, unknown>, number][] = [
+    ["by name", { slug: "oh", name: "Once Human", display_name: "OH" }, 99],
+    ["by slug", { slug: "cs2", name: "Counter-Strike 2", display_name: "Counter-Strike" }, 69],
+    ["two roles share the name", { slug: "dota", name: "Dota", display_name: "Dota" }, 0],
+    ["bot role", { slug: "rust", name: "Rust", display_name: "Rust" }, 0],
+    ["partial name", { slug: "dota-2", name: "Dota 2", display_name: "Dota 2" }, 0],
+  ];
+  const { result, urls } = await withDiscord(
+    (url) => Response.json(url.endsWith("/roles") ? roles : counts),
+    5,
+    async () => {
+      const totals: number[] = [];
+      for (const [index, [, row]] of games.entries()) {
+        f.tables = { games: { data: { ...row, is_active: true } } };
+        totals.push(await countGamePlayers(uuid(20 + index)));
+      }
+      return totals;
+    },
+  );
+  games.forEach(([label, , expected], index) => assert.equal(result[index], expected, label));
+  assert.equal(urls.length, 2);
+});
+
+test("inactive games report nobody, and database errors and bad IDs reveal no details", async () => {
+  f.tables = { games: catalog("valorant", false) };
+  assert.equal(await countGamePlayers(uuid(7)), 0);
+  f.tables = { games: { data: null, error: { message: "secret detail" } } };
+  await assert.rejects(countGamePlayers(uuid(8)), /^Error: Could not load the player count\.$/);
   for (const gameId of ["", "valorant", `${game.id}x`, undefined])
     assert.throws(() => parseGameIdInput({ gameId } as never), /Invalid game/);
 });

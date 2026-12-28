@@ -84,7 +84,9 @@ function GameContent({ game }: { game: Game }) {
   const guilds = guildsQuery.data?.find((entry) => entry.id === game.id)?.guilds ?? [];
   const tournaments = selectGameTournaments(tournamentList.tournaments, game);
 
-  const isLoading = teamsQuery.isPending || guildsQuery.isPending || tournamentList.isLoading;
+  const hasPlayers = (players.data ?? 0) > 0;
+  const isLoading =
+    players.isPending || teamsQuery.isPending || guildsQuery.isPending || tournamentList.isLoading;
   const hasFailure = teamsQuery.isError || guildsQuery.isError || Boolean(tournamentList.error);
   const isEmpty = !hasServers && !teams.length && !guilds.length && !tournaments.length;
 
@@ -261,9 +263,17 @@ function GameContent({ game }: { game: Game }) {
           !hasFailure && (
             <ArenaEmptyState
               embedded
-              eyebrow="Just getting started"
-              title={`Be one of the first in ${game.display_name}`}
-              description="There are no teams, guilds or tournaments here yet. Join the game so organizers can see there's interest."
+              eyebrow={hasPlayers ? "Community" : "Just getting started"}
+              title={
+                hasPlayers
+                  ? `Nothing scheduled for ${game.display_name} yet`
+                  : `Be one of the first in ${game.display_name}`
+              }
+              description={
+                hasPlayers
+                  ? "The players are here, but there are no teams, guilds or tournaments yet. They'll appear on this page once they're set up."
+                  : "There are no teams, guilds or tournaments here yet. Join the game so organizers can see there's interest."
+              }
             />
           )
         )}

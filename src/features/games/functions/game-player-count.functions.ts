@@ -5,6 +5,6 @@ import { parseGameIdInput } from "../utils/game-id";
 export const fetchGamePlayerCount = createServerFn({ method: "GET" })
   .validator(parseGameIdInput)
   .handler(async ({ data }): Promise<number> => {
-    const { countAcceptedPlayers } = await import("../server/game-player-count.server");
-    return countAcceptedPlayers(data.gameId);
+    const { countGamePlayers } = await import("../server/game-player-count.server");
+    return countGamePlayers(data.gameId);
   });

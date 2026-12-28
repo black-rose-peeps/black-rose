@@ -9,9 +9,10 @@
 
 ## Game pages and game browser — unreleased
 
-- **Game pages:** each active game has its own page at `/games/<slug>` with its player count, teams, tournaments, guilds and servers. Only the number of accepted players is public, never who they are.
+- **Game pages:** each active game has its own page at `/games/<slug>` with its player count, teams, tournaments, guilds and servers. Only the number of players is public, never who they are.
+- **Player count:** the larger of two totals, refreshed every few minutes: people holding the game's Discord role, or accepted members plus team players on the website (each person once). New games link themselves to the Discord role with the same name, display name or slug (case, spaces, punctuation and emoji are ignored); allow about five minutes. A game with no matching role, or several, shows no count (currently Teamfight Tactics). Roles named differently are linked in `src/features/games/server/discord-player-roles.server.ts`. None of these links approve memberships.
 - **Game browser:** the homepage shows five games. The "+N" button opens a searchable list of all of them.
-- No new SQL. The player count needs a `SUPABASE_SERVICE_ROLE_KEY` from the same project as `VITE_SUPABASE_URL`; otherwise the count is hidden.
+- No new SQL. The player count needs a `SUPABASE_SERVICE_ROLE_KEY` from the same project as `VITE_SUPABASE_URL`; otherwise the count is hidden. Discord totals also need `DISCORD_BOT_TOKEN` and `DISCORD_GUILD_ID`; without them only website players are counted.
 
 ## Game profiles & memberships — unreleased
 
