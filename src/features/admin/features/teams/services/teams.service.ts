@@ -428,6 +428,30 @@ export async function fetchTeams(): Promise<Team[]> {
   return buildTeamsFromRows(teamRows, rows);
 }
 
+export interface TeamSummary {
+  id: string;
+  name: string;
+  tag: string;
+  activeTournamentName: string | null;
+}
+
+/** Public team listing for one game, newest first, without loading rosters. */
+export async function fetchTeamSummariesForGame(gameId: string): Promise<TeamSummary[]> {
+  const { data, error } = await supabase
+    .from("teams")
+    .select("id, name, tag, active_tournament_name")
+    .eq("game_id", gameId)
+    .order("created_at", { ascending: false });
+
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => ({
+    id: row.id as string,
+    name: row.name as string,
+    tag: row.tag as string,
+    activeTournamentName: (row.active_tournament_name as string | null) ?? null,
+  }));
+}
+
 const TEAMS_BY_ID_CHUNK = 100;
 
 /** Fetch specific teams with rosters (batched when many IDs). */

@@ -36,6 +36,7 @@ import { Route as CommunityIndexRouteImport } from './routes/community.index'
 import { Route as CommunityWowForeverRouteImport } from './routes/community.wow-forever'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardProfileRouteImport } from './routes/dashboard.profile'
+import { Route as GamesSlugRouteImport } from './routes/games.$slug'
 import { Route as MembersSlugRouteImport } from './routes/members.$slug'
 import { Route as ServersIndexRouteImport } from './routes/servers.index'
 import { Route as ServersIdRouteImport } from './routes/servers.$id'
@@ -184,6 +185,11 @@ const DashboardProfileRoute = DashboardProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => DashboardRoute,
 } as any)
+const GamesSlugRoute = GamesSlugRouteImport.update({
+  id: '/games/$slug',
+  path: '/games/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MembersSlugRoute = MembersSlugRouteImport.update({
   id: '/members/$slug',
   path: '/members/$slug',
@@ -269,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/br/$slug': typeof BrSlugRoute
   '/community/wow-forever': typeof CommunityWowForeverRoute
   '/dashboard/profile': typeof DashboardProfileRoute
+  '/games/$slug': typeof GamesSlugRoute
   '/members/$slug': typeof MembersSlugRoute
   '/servers/$id': typeof ServersIdRoute
   '/teams/$id': typeof TeamsIdRoute
@@ -303,6 +310,7 @@ export interface FileRoutesByTo {
   '/br/$slug': typeof BrSlugRoute
   '/community/wow-forever': typeof CommunityWowForeverRoute
   '/dashboard/profile': typeof DashboardProfileRoute
+  '/games/$slug': typeof GamesSlugRoute
   '/members/$slug': typeof MembersSlugRoute
   '/servers/$id': typeof ServersIdRoute
   '/teams/$id': typeof TeamsIdRoute
@@ -345,6 +353,7 @@ export interface FileRoutesById {
   '/br/$slug': typeof BrSlugRoute
   '/community/wow-forever': typeof CommunityWowForeverRoute
   '/dashboard/profile': typeof DashboardProfileRoute
+  '/games/$slug': typeof GamesSlugRoute
   '/members/$slug': typeof MembersSlugRoute
   '/servers/$id': typeof ServersIdRoute
   '/teams/$id': typeof TeamsIdRoute
@@ -388,6 +397,7 @@ export interface FileRouteTypes {
     | '/br/$slug'
     | '/community/wow-forever'
     | '/dashboard/profile'
+    | '/games/$slug'
     | '/members/$slug'
     | '/servers/$id'
     | '/teams/$id'
@@ -422,6 +432,7 @@ export interface FileRouteTypes {
     | '/br/$slug'
     | '/community/wow-forever'
     | '/dashboard/profile'
+    | '/games/$slug'
     | '/members/$slug'
     | '/servers/$id'
     | '/teams/$id'
@@ -463,6 +474,7 @@ export interface FileRouteTypes {
     | '/br/$slug'
     | '/community/wow-forever'
     | '/dashboard/profile'
+    | '/games/$slug'
     | '/members/$slug'
     | '/servers/$id'
     | '/teams/$id'
@@ -496,6 +508,7 @@ export interface RootRouteChildren {
   AuthCallbackRoute: typeof AuthCallbackRoute
   BrSlugRoute: typeof BrSlugRoute
   CommunityWowForeverRoute: typeof CommunityWowForeverRoute
+  GamesSlugRoute: typeof GamesSlugRoute
   MembersSlugRoute: typeof MembersSlugRoute
   ChampionsIndexRoute: typeof ChampionsIndexRoute
   CommunityIndexRoute: typeof CommunityIndexRoute
@@ -691,6 +704,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/profile'
       preLoaderRoute: typeof DashboardProfileRouteImport
       parentRoute: typeof DashboardRoute
+    }
+    '/games/$slug': {
+      id: '/games/$slug'
+      path: '/games/$slug'
+      fullPath: '/games/$slug'
+      preLoaderRoute: typeof GamesSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/members/$slug': {
       id: '/members/$slug'
@@ -902,6 +922,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthCallbackRoute: AuthCallbackRoute,
   BrSlugRoute: BrSlugRoute,
   CommunityWowForeverRoute: CommunityWowForeverRoute,
+  GamesSlugRoute: GamesSlugRoute,
   MembersSlugRoute: MembersSlugRoute,
   ChampionsIndexRoute: ChampionsIndexRoute,
   CommunityIndexRoute: CommunityIndexRoute,

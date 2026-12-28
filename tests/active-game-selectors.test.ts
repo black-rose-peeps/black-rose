@@ -335,3 +335,72 @@ test("disabled server hook suppresses polling, cached rows, and manual refresh w
   await enabled.refetch();
   assert.deepEqual(h.writes, ["refetch"]);
 });
+
+const manyGames = Array.from({ length: 12 }, (_, i) => ({
+  ...active,
+  id: `g${i}`,
+  name: `Game ${i}`,
+  display_name: `Title ${i}`,
+  slug: `slug-${i}`,
+}));
+
+test("the hero rail stays capped at five icons and hands the full active catalog to the browser", () => {
+  const catalog = { data: [...manyGames, retired] };
+  const h = harness(overlayPath, catalog);
+  type Props = {
+    game?: { id: string };
+    games: { id: string }[];
+    open: boolean;
+    onClick(): void;
+    children?: unknown;
+  };
+  const render = () =>
+    nodes(h.render("HeroGameServersWidget")) as unknown as { type: unknown; props: Props }[];
+  const dialog = () => render().find((n) => n.type === "GameBrowserDialog")!.props;
+  const railCount = () => render().filter((n) => n.props?.game).length;
+
+  assert.equal(railCount(), 5);
+  assert.equal(dialog().open, false);
+  assert.equal(dialog().games.length, 12);
+  assert.ok(!dialog().games.some((g) => g.id === retired.id));
+
+  const button = render().find((n) => n.type === "button")!;
+  assert.match(JSON.stringify(button), /"\+",7/);
+  button.props.onClick();
+  assert.equal(dialog().open, true);
+  assert.equal(railCount(), 5);
+
+  catalog.data = manyGames.slice(0, 5);
+  assert.equal(
+    render().some((n) => n.type === "button"),
+    false,
+  );
+  assert.equal(dialog().open, false);
+});
+
+test("the game browser search matches label, name or slug and reports no matches", () => {
+  const games = [
+    { id: "wow", label: "WoW Forever", searchText: "wow forever world of warcraft wow-forever" },
+    { id: "val", label: "Valorant", searchText: "valorant valorant valorant" },
+  ];
+  const search = (query: string) => {
+    const h = harness("features/game-servers/components/GameBrowserDialog.tsx", {}, [query]);
+    const tree = h.render("GameBrowserPanel", {
+      games,
+      onlineCount: 0,
+      totalServers: 0,
+      isLoadingServers: false,
+      onNavigate() {},
+    });
+    return {
+      ids: nodes(tree)
+        .filter((n) => n.props?.game)
+        .map((n) => n.props.game!.id),
+      text: JSON.stringify(tree),
+    };
+  };
+  assert.deepEqual(search("").ids, ["wow", "val"]);
+  assert.deepEqual(search("  WARCRAFT ").ids, ["wow"]);
+  assert.deepEqual(search("zzz").ids, []);
+  assert.match(search("zzz").text, /No games match/);
+});
