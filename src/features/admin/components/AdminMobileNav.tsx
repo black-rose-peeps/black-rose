@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Emblem } from "@/features/shared/components/Emblem";
 import { logoutAdminConsole } from "@/features/admin/auth/admin-session";
 import { ADMIN_NAVIGATION, isAdminNavActive } from "@/features/admin/constants/admin-navigation";
+import { PendingApplicationsBadge } from "@/features/game-membership/components/PendingApplicationsBadge";
 
 export function AdminMobileNav() {
   const [open, setOpen] = useState(false);
@@ -70,6 +71,7 @@ export function AdminMobileNav() {
                   >
                     <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                     {item.name}
+                    {item.showsPendingApplications && <PendingApplicationsBadge />}
                   </Link>
                 </li>
               );

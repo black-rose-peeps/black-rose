@@ -44,6 +44,25 @@ test("admin roster requires a game and explicitly distinguishes membership from 
   assert.match(html, /aria-label="Roster game"/);
   assert.ok(!html.includes("Export CSV"));
 });
+test("waiting applications are listed above the picker, with empty and failed states", () => {
+  const render = (pending: object) =>
+    renderToStaticMarkup(
+      createElement(GameRosterPanel, { ...props, pending: { onRetry() {}, ...pending } as never }),
+    );
+  const html = render({
+    failed: false,
+    games: [
+      { gameId: "g", gameName: "Guild Wars 2", count: 3, oldestAt: "2026-12-02T00:00:00Z" },
+      { gameId: "h", gameName: "Aion 2", count: 1, oldestAt: "2026-12-02T00:00:00Z" },
+    ],
+  });
+  assert.match(html, /Guild Wars 2: 3 waiting/);
+  assert.match(html, /Oldest applied/);
+  assert.match(html, /Aion 2: 1 waiting/);
+  assert.match(render({ failed: false, games: [] }), /No applications are waiting/);
+  assert.match(render({ failed: true, games: undefined }), /Could not check for waiting/);
+  assert.doesNotMatch(render({ failed: false, games: undefined }), /Waiting for review/);
+});
 test("selected game keeps secondary filters behind an accessible closed disclosure", () => {
   const html = renderToStaticMarkup(
     createElement(GameRosterPanel, { ...props, selectedGame: game }),

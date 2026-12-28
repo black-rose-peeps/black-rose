@@ -67,6 +67,13 @@ export interface GameRosterEntry {
   profile: MemberGameProfile | null;
   membership: GameMembership | null;
 }
+/** One active game's applications that still need a decision. */
+export interface PendingGameApplications {
+  gameId: string;
+  gameName: string;
+  count: number;
+  oldestAt: string;
+}
 export interface GameRosterInput {
   gameId: string;
   status?: GameMembershipStatus;

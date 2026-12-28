@@ -7,6 +7,11 @@
 - Manual admin decisions, Leave/Withdraw and existing acceptance history are respected; failed Discord checks do not revoke memberships.
 - Requires the additional SQL and explicit activation in [the Discord rollout guide](discord-game-membership-automation.md).
 
+## Game applications — unreleased
+
+- **Waiting applications:** the admin menu shows how many game applications need a decision. **Members → Game Membership** lists them per game, longest wait first; choosing one opens that game's applicants. Inactive games are not counted.
+- **Automatic approval for Petit Planet and Guild Wars 2** (the "Wayfinder" role): off until the SQL in [the Discord rollout guide](discord-game-membership-automation.md#adding-petit-planet-and-guild-wars-2) is run.
+
 ## Game pages and game browser — unreleased
 
 - **Game pages:** each active game has its own page at `/games/<slug>` with its player count, teams, tournaments, guilds and servers. Only the number of players is public, never who they are.

@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import { Emblem } from "@/features/shared/components/Emblem";
 import { logoutAdminConsole } from "@/features/admin/auth/admin-session";
 import { ADMIN_NAVIGATION, isAdminNavActive } from "@/features/admin/constants/admin-navigation";
+import { PendingApplicationsBadge } from "@/features/game-membership/components/PendingApplicationsBadge";
 
 export function AdminSidebar() {
   const location = useLocation();
@@ -56,6 +57,7 @@ export function AdminSidebar() {
                     className={`h-4 w-4 ${active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"}`}
                   />
                   {item.name}
+                  {item.showsPendingApplications && <PendingApplicationsBadge />}
                 </Link>
               </li>
             );

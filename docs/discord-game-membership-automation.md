@@ -73,6 +73,17 @@ Set server-only controls separately in website, optional Node bot and Worker:
 
 Website/Node uses `VITE_SUPABASE_URL` (fallback `SUPABASE_URL`) and matching server credential. Worker has independent `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SYNC_SECRET`. All keys must match the selected project. Keep secrets out of `VITE_` variables, chat and Git. Restart/redeploy after settings changes rather than relying on cached clients switching targets.
 
+## Adding Petit Planet and Guild Wars 2
+
+Prepared 2026-12-28; the SQL has not been run on any hosted project. Two more roles may approve applications: "Petit Planet" `1579884492540084234` and "Wayfinder" `1481221510101209138` for Guild Wars 2. Run these in order:
+
+1. Deploy the website with both roles in `DISCORD_GAME_ROLE_MAPPINGS`.
+2. Deploy the Worker. **`wrangler.toml` still says `DISCORD_GAME_MEMBERSHIP_ENABLED = "false"`, but production is syncing memberships every 15 minutes.** Check the live value in Cloudflare and set the file to match first; deploying it unchanged can switch automatic approval off for every game.
+3. Run `sql/20261228_discord_game_role_mappings_petit_planet_guild_wars_2.sql` on production. It ends by listing the links: expect nine rows, all enabled.
+4. After the next sync, confirm that applicants holding the role are Accepted.
+
+Running the SQL before the code is deployed is unsafe: if one of the two roles were deleted in Discord, its members would be marked Inactive. Once deployed, a missing role pauses automatic approval for **every** game instead, so remove a role from the list before deleting it in Discord.
+
 ## Request budget
 
 Apply's membership data layer uses **one indexed saved-profile/member/game join plus one atomic RPC**, with existing authentication reads additional. Concurrent identical Applies share the work. Recovery uses one bounded queue RPC and at most one batch reconciliation RPC, not per-member/game Supabase queries. Empty queue needs one read. The ordering repair keeps unchanged status, membership `updated_at` and audit events untouched while advancing a necessary private observation checkpoint; this adds no RPC/request.

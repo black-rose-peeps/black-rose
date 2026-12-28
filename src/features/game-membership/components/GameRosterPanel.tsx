@@ -39,6 +39,7 @@ import {
   type GameRosterEntry,
   type MembershipGame,
 } from "../types";
+import { PendingApplications, type PendingApplicationsState } from "./PendingApplications";
 import {
   buildGameRosterCsv,
   filterGameRoster,
@@ -238,6 +239,9 @@ export interface GameRosterPanelProps {
   isLoadingGames?: boolean;
   gamesError?: string | null;
   onRetryGames?: () => void;
+  pending?: PendingApplicationsState;
+  /** Called after a status is saved so the waiting count can follow. */
+  onMembershipChanged?: () => void;
 }
 
 export function GameRosterPanel({
@@ -247,14 +251,28 @@ export function GameRosterPanel({
   isLoadingGames,
   gamesError,
   onRetryGames,
+  pending,
+  onMembershipChanged,
 }: GameRosterPanelProps) {
   const [gamePickerOpen, setGamePickerOpen] = useState(false);
+  // A new number remounts the roster, so asking again re-applies the Applying filter.
+  const [review, setReview] = useState<{ gameId: string; request: number } | null>(null);
+  const reviewing = review !== null && review.gameId === selectedGame?.id;
   return (
     <section className="space-y-4" aria-label="Game membership roster">
       <p className="text-sm text-muted-foreground">
         Membership is recorded per game. An IGN, Main Game or Discord verification does not mean
         Accepted.
       </p>
+      {pending && (
+        <PendingApplications
+          {...pending}
+          onReview={(gameId) => {
+            setReview((old) => ({ gameId, request: (old?.request ?? 0) + 1 }));
+            onGameChange(gameId);
+          }}
+        />
+      )}
       <div className="max-w-sm space-y-1">
         <Label htmlFor="game-roster-game">Roster game</Label>
         <Popover open={gamePickerOpen} onOpenChange={setGamePickerOpen}>
@@ -292,6 +310,7 @@ export function GameRosterPanel({
                     keywords={[game.display_name, game.slug ?? ""]}
                     className="min-h-11"
                     onSelect={() => {
+                      setReview(null);
                       onGameChange(game.id);
                       setGamePickerOpen(false);
                     }}
@@ -321,7 +340,12 @@ export function GameRosterPanel({
       {isLoadingGames ? (
         <p role="status">Loading games…</p>
       ) : selectedGame ? (
-        <SelectedGameRoster key={selectedGame.id} game={selectedGame} />
+        <SelectedGameRoster
+          key={reviewing ? `${selectedGame.id}:${review.request}` : selectedGame.id}
+          game={selectedGame}
+          initialStatus={reviewing ? "applying" : undefined}
+          onMembershipChanged={onMembershipChanged}
+        />
       ) : (
         <p className="py-6 text-center text-muted-foreground">
           Select a game to view its saved profiles and memberships.
@@ -331,8 +355,18 @@ export function GameRosterPanel({
   );
 }
 
-function SelectedGameRoster({ game }: { game: MembershipGame }) {
-  const [filters, setFilters] = useState<GameRosterFilters>({});
+function SelectedGameRoster({
+  game,
+  initialStatus,
+  onMembershipChanged,
+}: {
+  game: MembershipGame;
+  initialStatus?: GameMembershipStatus;
+  onMembershipChanged?: () => void;
+}) {
+  const [filters, setFilters] = useState<GameRosterFilters>(
+    initialStatus ? { status: initialStatus } : {},
+  );
   const [search, setSearch] = useState("");
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const secondaryFilterCount = Object.entries(filters).filter(
@@ -383,7 +417,10 @@ function SelectedGameRoster({ game }: { game: MembershipGame }) {
     serverName: game.profile_field_config?.server?.label || "Server",
     faction: game.profile_field_config?.faction?.label || "Faction",
   };
-  const refresh = () => query.refetch({ throwOnError: true });
+  const refresh = () => {
+    onMembershipChanged?.();
+    return query.refetch({ throwOnError: true });
+  };
   const exportRows = () => {
     const blob = new Blob(["\ufeff", buildGameRosterCsv(game, rows)], {
       type: "text/csv;charset=utf-8;",

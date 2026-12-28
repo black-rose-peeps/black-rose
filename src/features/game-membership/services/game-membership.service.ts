@@ -4,6 +4,7 @@ import {
   changeMyGameMembership as changeMembershipFn,
   changeMyMainGame as changeMainGameFn,
   fetchGameRoster as fetchRosterFn,
+  fetchPendingGameApplications as fetchPendingFn,
   changeGameMembershipAsAdmin as changeAsAdminFn,
 } from "../functions/game-membership.functions";
 import type {
@@ -24,6 +25,9 @@ export function changeMyMainGame(input: { gameId: string | null }): Promise<void
 }
 export function changeMyGameMembership(input: { gameId: string; action: MemberMembershipAction }) {
   return changeMembershipFn({ data: input });
+}
+export function fetchPendingGameApplications() {
+  return fetchPendingFn();
 }
 export function fetchGameRoster(input: GameRosterInput) {
   return fetchRosterFn({ data: input });

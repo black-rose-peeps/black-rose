@@ -29,6 +29,7 @@ import type {
   MemberGameWorkspace,
   MemberMembershipAction,
   MembershipGame,
+  PendingGameApplications,
   SaveGameProfileInput,
 } from "../types";
 
@@ -81,7 +82,7 @@ async function allRows(
   load: (from: number, to: number) => PromiseLike<ReadResult>,
 ): Promise<Row[]> {
   const results: Row[] = [];
-  for (let from = 0; ; ) {
+  for (let from = 0; ;) {
     const { data, error } = await load(from, from + 499);
     if (error) throw new Error(error.message);
     if (!data?.length) return results;
@@ -287,6 +288,43 @@ export async function changeGameMembershipAsAdmin(value: {
   });
   if (error) throw new Error(error.message);
   return membershipFromRow(rpcRow(data));
+}
+/** Longest wait first. Inactive games are left out because nobody can be accepted into them. */
+export async function fetchPendingGameApplications(): Promise<PendingGameApplications[]> {
+  await requireAdminSession();
+  const client = getSupabaseAdmin();
+  const applications = await allRows((from, to) =>
+    client
+      .from("game_memberships")
+      .select("game_id, updated_at, games(name, display_name, is_active)")
+      .eq("status", "applying")
+      .order("game_id")
+      .order("member_id")
+      .range(from, to),
+  );
+  const pending = new Map<string, PendingGameApplications>();
+  for (const application of applications) {
+    const game = row(Array.isArray(application.games) ? application.games[0] : application.games);
+    if (game.is_active !== true) continue;
+    const gameId = string(application.game_id);
+    const appliedAt = string(application.updated_at);
+    const entry = pending.get(gameId);
+    if (!entry) {
+      pending.set(gameId, {
+        gameId,
+        gameName: string(game.display_name) || string(game.name),
+        count: 1,
+        oldestAt: appliedAt,
+      });
+      continue;
+    }
+    entry.count += 1;
+    if (Date.parse(appliedAt) < Date.parse(entry.oldestAt)) entry.oldestAt = appliedAt;
+  }
+  return [...pending.values()].sort(
+    (a, b) =>
+      Date.parse(a.oldestAt) - Date.parse(b.oldestAt) || a.gameName.localeCompare(b.gameName),
+  );
 }
 export async function fetchGameRoster(value: GameRosterInput): Promise<GameRosterEntry[]> {
   await requireAdminSession();

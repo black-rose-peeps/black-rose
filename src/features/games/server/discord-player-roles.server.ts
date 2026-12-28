@@ -16,14 +16,11 @@ export interface PlayerRoleGame {
 
 /**
  * Fixed links for roles whose Discord name differs from the game's. Any other game is matched
- * by name. These are for display only: the membership mappings are reused as-is, and extra
- * roles stay here because adding one there would let it approve members.
+ * by name. The membership mappings are reused as-is. Add a role here instead when it should
+ * only be counted: the mappings belong to roles that are allowed to approve members.
  */
 const LINKED_ROLES: readonly { roleId: string; slugs: readonly string[] }[] = [
   ...DISCORD_GAME_ROLE_MAPPINGS,
-  { roleId: "1579884492540084234", slugs: ["petit-planet"] },
-  // Named "Wayfinder" in Discord.
-  { roleId: "1481221510101209138", slugs: ["guild-wars-2"] },
 ];
 
 const TIMEOUT_MS = 4_000;

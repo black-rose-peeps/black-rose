@@ -173,6 +173,8 @@ test("mapping identifiers are exact string tokens, including the specific Foreve
       "1465128743726219287",
       "1331615176784482306",
       "1439483814182129695",
+      "1579884492540084234",
+      "1481221510101209138",
     ],
   );
 });

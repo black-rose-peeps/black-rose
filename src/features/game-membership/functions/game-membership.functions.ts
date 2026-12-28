@@ -37,6 +37,10 @@ export const changeMyGameMembership = createServerFn({ method: "POST" })
     const service = await import("../server/game-membership.server");
     return service.changeMyGameMembership(data);
   });
+export const fetchPendingGameApplications = createServerFn({ method: "POST" }).handler(async () => {
+  const service = await import("../server/game-membership.server");
+  return service.fetchPendingGameApplications();
+});
 export const fetchGameRoster = createServerFn({ method: "POST" })
   .validator((input: GameRosterInput) => parseGameRosterInput(input))
   .handler(async ({ data }) => {

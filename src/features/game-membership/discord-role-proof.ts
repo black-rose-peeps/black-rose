@@ -12,6 +12,9 @@ export const DISCORD_GAME_ROLE_MAPPINGS = [
   { label: "League of Legends", roleId: "1465128743726219287", slugs: ["league-of-legends"] },
   { label: "Marvel Rivals", roleId: "1331615176784482306", slugs: ["marvel-rivals"] },
   { label: "Where Winds Meet", roleId: "1439483814182129695", slugs: ["where-winds-meet"] },
+  { label: "Petit Planet", roleId: "1579884492540084234", slugs: ["petit-planet"] },
+  // Named "Wayfinder" in Discord.
+  { label: "Guild Wars 2", roleId: "1481221510101209138", slugs: ["guild-wars-2"] },
 ] as const;
 
 export interface DiscordRoleObservation {

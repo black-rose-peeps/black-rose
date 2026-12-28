@@ -117,6 +117,7 @@ test("unauthenticated and non-admin requests are refused before database access"
   );
   f.actor = "member";
   await assert.rejects(service.fetchGameRoster({ gameId }), /Admin/);
+  await assert.rejects(service.fetchPendingGameApplications(), /Admin/);
   await assert.rejects(
     service.changeGameMembershipAsAdmin({ memberId, gameId, status: "accepted" }),
     /Admin/,
@@ -214,6 +215,39 @@ test("admin roster traverses API row caps and keeps Main Game separate from memb
   assert.equal(accepted[0].mainGame, "Valorant");
   assert.equal(accepted[0].membership?.status, "accepted");
 });
+test("waiting applications are counted per active game across API row caps, longest wait first", async () => {
+  reset();
+  f.actor = "admin";
+  const game = (display_name: string, is_active = true) => ({
+    name: display_name,
+    display_name,
+    is_active,
+  });
+  const application = (
+    game_id: string,
+    updated_at: string,
+    games: unknown,
+    status = "applying",
+  ) => ({
+    member_id: `${game_id}-${updated_at}`,
+    game_id,
+    status,
+    updated_at,
+    games,
+  });
+  f.rows.game_memberships = [
+    application("aion", "2026-12-20T00:00:00+00:00", game("Aion 2")),
+    application("gw2", "2026-12-23T00:00:00+00:00", game("Guild Wars 2")),
+    application("gw2", "2026-12-02T00:00:00+00:00", [game("Guild Wars 2")]),
+    application("gw2", "2026-12-24T00:00:00+00:00", game("Guild Wars 2")),
+    application("gw2", "2026-01-01T00:00:00+00:00", game("Guild Wars 2"), "accepted"),
+    application("closed", "2026-01-01T00:00:00+00:00", game("Closed", false)),
+  ];
+  assert.deepEqual(await service.fetchPendingGameApplications(), [
+    { gameId: "gw2", gameName: "Guild Wars 2", count: 3, oldestAt: "2026-12-02T00:00:00+00:00" },
+    { gameId: "aion", gameName: "Aion 2", count: 1, oldestAt: "2026-12-20T00:00:00+00:00" },
+  ]);
+});
 test("mutations refuse untrusted origins before database access", async () => {
   reset();
   f.trustedOrigin = false;
@@ -277,6 +311,8 @@ test("enabled Apply uses a trusted Discord proof and one atomic RPC instead of p
       "1465128743726219287",
       "1331615176784482306",
       "1439483814182129695",
+      "1579884492540084234",
+      "1481221510101209138",
     ];
     const discordId = "111111111111111111";
     f.rows.members[0].discord_id = discordId;

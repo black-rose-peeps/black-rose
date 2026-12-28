@@ -78,6 +78,7 @@ import {
 import { MemberDirectoryFilters } from "./MemberDirectoryFilters";
 import { MemberGameDetails } from "./MemberGameDetails";
 import { GameRosterPanel } from "@/features/game-membership/components/GameRosterPanel";
+import { usePendingGameApplications } from "@/features/game-membership/hooks/usePendingGameApplications";
 
 export function MembersManagement() {
   const isMobile = useIsMobile();
@@ -112,6 +113,8 @@ export function MembersManagement() {
     error: gamesError,
     refetch: refetchGames,
   } = useGamesWithRoles();
+  const pendingApplications = usePendingGameApplications();
+  const pendingTotal = (pendingApplications.data ?? []).reduce((sum, game) => sum + game.count, 0);
   const [selectedGameId, setSelectedGameId] = useState("all");
   const [membersView, setMembersView] = useState<"directory" | "membership">("directory");
   const [directoryMode, setDirectoryMode] = useState<DirectoryMode>("identity");
@@ -500,7 +503,7 @@ export function MembersManagement() {
               aria-pressed={membersView === "membership"}
               onClick={() => setMembersView("membership")}
             >
-              Game Membership
+              Game Membership{pendingTotal > 0 ? ` (${pendingTotal} waiting)` : ""}
             </Button>
           </div>
           {membersView === "membership" ? (
@@ -511,6 +514,12 @@ export function MembersManagement() {
               isLoadingGames={isLoadingGames}
               gamesError={gamesError ? "Could not load game list." : null}
               onRetryGames={() => void refetchGames()}
+              pending={{
+                games: pendingApplications.data,
+                failed: pendingApplications.isError,
+                onRetry: () => void pendingApplications.refetch(),
+              }}
+              onMembershipChanged={() => void pendingApplications.refetch()}
             />
           ) : isLoading ? (
             isMobile ? (

@@ -16,3 +16,4 @@ import "@/features/game-servers/functions/palworld-detail.functions";
 import "@/features/game-servers/functions/palworld-join.functions";
 import "@/features/game-servers/functions/palworld-players.functions";
 import "@/features/games/functions/game-player-count.functions";
+import "@/features/game-membership/functions/game-membership.functions";

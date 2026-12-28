@@ -1,17 +1,26 @@
 import type { LucideIcon } from "lucide-react";
-import { LayoutDashboard, ScrollText, Shield, Trophy, UserCheck, Users, Gamepad2 } from "lucide-react";
+import {
+  LayoutDashboard,
+  ScrollText,
+  Shield,
+  Trophy,
+  UserCheck,
+  Users,
+  Gamepad2,
+} from "lucide-react";
 
 export type AdminNavItem = {
   name: string;
   href: string;
   icon: LucideIcon;
   exact?: boolean;
+  showsPendingApplications?: boolean;
 };
 
 export const ADMIN_NAVIGATION: AdminNavItem[] = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard, exact: true },
   { name: "Tournaments", href: "/admin/tournaments", icon: Trophy },
-  { name: "Members", href: "/admin/users", icon: Shield },
+  { name: "Members", href: "/admin/users", icon: Shield, showsPendingApplications: true },
   { name: "Teams", href: "/admin/teams", icon: Users },
   { name: "Participants", href: "/admin/participants", icon: UserCheck },
   { name: "Audit Log", href: "/admin/audit-log", icon: ScrollText },
