@@ -18,7 +18,7 @@ At or after the deadline:
 - The dedicated page remains accessible for an active game. Its countdown becomes **Now live**, retaining the announcement and Discord joining information. Fresh post-expiry visits also show Now live.
 - Expiry itself never navigates or reloads the user's page. Only a later user click follows the destination.
 
-Inactive games, unavailable catalogs and catalog failures withhold the icon and page campaign content, Discord action and iframe, including direct page visits. Failed page reads offer Retry. Palworld and Where Winds Meet destinations, Palworld query gating and Show more ordering are preserved. Visiting this page or Discord does not grant website membership; the separate opt-in acceptance rules and deployment gates are in `discord-game-membership-automation.md`.
+Inactive games, unavailable catalogs and catalog failures withhold the icon and page campaign content, Discord action and iframe, including direct page visits. Failed page reads offer Retry. Palworld query gating and catalog ordering are preserved. Every other icon opens that game's page (`/games/<slug>`), which links on to Palworld servers and guild applications. Visiting this page or Discord does not grant website membership; the separate opt-in acceptance rules and deployment gates are in `discord-game-membership-automation.md`.
 
 ## Exact deadline and provenance
 
@@ -46,7 +46,7 @@ The public Facebook page and native post-plugin endpoint were readable and ident
 - `components/WoWForeverCountdown.tsx`: page-only, unboxed countdown with `role="timer"` and `aria-live="off"` so it does not announce every second.
 - `components/WoWForeverLaunchPage.tsx`: existing site shell, active-catalog boundary, loading/live states, minimal joining copy and shared Discord action.
 - `components/WoWForeverAnnouncement.tsx`: lazy native iframe, bounded measured width, observer cleanup and independent original-post fallback. A light canvas keeps Facebook's dark text readable separately from the site's dark theme; Facebook controls the post styling and See more behavior.
-- `components/GameServersOverlay.tsx`: quiet same-tab campaign link. Click, auxiliary click and context-menu guards recheck actual time so a delayed/sleeping tab cannot follow an expired campaign link. Normal browser modifier/new-tab behavior is preserved.
+- `components/GameServersOverlay.tsx`: quiet same-tab campaign link. After the deadline the icon opens the game's own page at `/games/<slug>`, like every other game. Click, auxiliary click and context-menu guards recheck actual time so a delayed/sleeping tab cannot follow an expired campaign link. Normal browser modifier/new-tab behavior is preserved.
 
 The hook uses the normal destination during SSR and first hydration, then activates the campaign link from the client clock. The page initially shows Loading launch time rather than incorrectly claiming Now live before its clock effect runs. This avoids a time-dependent hydration mismatch or stale cached server markup leaving an expired campaign link. The clock relies on the visitor's device time, as a display/navigation feature, not an authorization control. There is no recurring backend job or runtime request to Blizzard/Facebook for the countdown.
 

@@ -7,6 +7,12 @@
 - Manual admin decisions, Leave/Withdraw and existing acceptance history are respected; failed Discord checks do not revoke memberships.
 - Requires the additional SQL and explicit activation in [the Discord rollout guide](discord-game-membership-automation.md).
 
+## Game pages and game browser — unreleased
+
+- **Game pages:** each active game has its own page at `/games/<slug>` with its player count, teams, tournaments, guilds and servers. Only the number of accepted players is public, never who they are.
+- **Game browser:** the homepage shows five games. The "+N" button opens a searchable list of all of them.
+- No new SQL. The player count needs a `SUPABASE_SERVICE_ROLE_KEY` from the same project as `VITE_SUPABASE_URL`; otherwise the count is hidden.
+
 ## Game profiles & memberships — unreleased
 
 ### New
@@ -16,7 +22,7 @@
 - **Game memberships:** apply to a game community and track your status. Admins can review applications and manage each game's roster.
 - **Acceptance notifications:** receive an in-app notification when your game application is accepted.
 - **Public game affiliations:** show accepted memberships on profiles that allow public viewing. Profile links now use `/br/{slug}`; old links still redirect.
-- **WoW Forever launch page:** view the Facebook announcement, a simple countdown and joining details. The overlay returns to Community after launch.
+- **WoW Forever launch page:** view the Facebook announcement, a simple countdown and joining details. After launch the overlay opens the WoW Forever game page.
 
 ### Improved
 

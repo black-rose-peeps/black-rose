@@ -134,6 +134,7 @@ function GameBrowserItem({
   onNavigate: () => void;
 }) {
   const launchCountdown = useWoWForeverCountdown(game.isWoWForever);
+  const detail = launchCountdown ? "Launch details" : serverStatus;
 
   return (
     <CommunityGameLink
@@ -159,9 +160,7 @@ function GameBrowserItem({
         <span className="line-clamp-2 text-sm font-medium leading-tight text-foreground">
           {game.label}
         </span>
-        <span className="mt-1 block text-xs text-muted-foreground">
-          {launchCountdown ? "Launch details" : (serverStatus ?? game.subtitle ?? "Servers")}
-        </span>
+        {detail && <span className="mt-1 block text-xs text-muted-foreground">{detail}</span>}
       </span>
     </CommunityGameLink>
   );

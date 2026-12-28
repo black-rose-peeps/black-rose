@@ -85,6 +85,7 @@ function rowToTournament(row: TournamentRowWithGames | Record<string, unknown>):
     id: row.id as string,
     name: row.name as string,
     game,
+    gameId: typeof row.game_id === "string" ? row.game_id : undefined,
     status: row.status as MockTournament["status"],
     prizePool: row.prize_pool as string,
     prizeBreakdown: parsePrizeBreakdown(row.prize_breakdown),

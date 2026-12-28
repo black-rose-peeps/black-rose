@@ -32,7 +32,7 @@ const hooks = registerHooks({
   resolve(specifier, context, next) {
     let source: string | undefined;
     if (specifier === "@tanstack/react-router")
-      source = `import {createElement as h} from '${react}';export const Link=({children,to,...props})=>h('a',{...props,href:to},children);`;
+      source = `import {createElement as h} from '${react}';export const Link=({children,to,params,...props})=>h('a',{...props,href:to.replace('$slug',params?.slug)},children);`;
     if (specifier.endsWith("/hooks/useGames"))
       source = `const f=globalThis.__wowLaunchComponents;export const useActiveGames=()=>({data:f.games,isError:f.error,isLoading:f.loading});`;
     if (specifier.endsWith("usePalworldServers"))
@@ -73,13 +73,13 @@ test("both approved catalog variants keep a quiet icon linking to the internal l
   }
 });
 
-test("expiry removes the countdown and restores the original community link without changing saved catalog data", () => {
+test("expiry removes the countdown and links to the game page without changing saved catalog data", () => {
   reset();
   const before = structuredClone(f.games);
   for (const now of [WOW_FOREVER_LAUNCH_MS, WOW_FOREVER_LAUNCH_MS + 1000]) {
     f.now = now;
     const html = render();
-    assert.match(html, /href="\/community"/);
+    assert.match(html, /href="\/games\/wow-forever"/);
     assert.match(html, /aria-label="WoW Forever"/);
     assert.doesNotMatch(html, /role="timer"|facebook\.com|target="_blank"|ring-amber/);
   }
@@ -98,7 +98,7 @@ test("inactive, unavailable and failed catalogs cannot reveal the promotion", ()
   }
 });
 
-test("other game destinations and Palworld query gating stay unchanged", () => {
+test("every other game links to its own page and Palworld query gating stays unchanged", () => {
   reset();
   f.games = [
     { ...game, id: "pal", name: "Palworld", slug: "palworld", display_name: "Palworld" },
@@ -112,9 +112,7 @@ test("other game destinations and Palworld query gating stay unchanged", () => {
     { ...game, id: "val", name: "Valorant", slug: "valorant", display_name: "Valorant" },
   ];
   const html = render();
-  assert.match(html, /href="\/servers"/);
-  assert.match(html, /href="\/guilds"/);
-  assert.match(html, /href="\/community"/);
+  for (const { slug } of f.games) assert.ok(html.includes(`href="/games/${slug}"`));
   assert.doesNotMatch(html, /role="timer"|facebook\.com/);
   assert.deepEqual(f.serversEnabled, [true]);
 });

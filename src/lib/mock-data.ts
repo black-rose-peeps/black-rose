@@ -7,17 +7,14 @@ import type { PrizeTier } from "@/features/tournaments/types";
 import type { ParticipationType, WwmMode } from "@/features/tournaments/types/participation";
 
 export type TournamentStatus =
-  | "Draft"
-  | "Registration Open"
-  | "Registration Closed"
-  | "Live"
-  | "Completed"
-  | "Archived";
+  "Draft" | "Registration Open" | "Registration Closed" | "Live" | "Completed" | "Archived";
 
 export interface MockTournament {
   id: string;
   name: string;
   game: string;
+  /** Foreign key to the games table; older rows may not have one. */
+  gameId?: string;
   status: TournamentStatus;
   prizePool: string;
   prizeBreakdown?: PrizeTier[];

@@ -13,36 +13,14 @@ import { GameBrowserDialog } from "./GameBrowserDialog";
 
 // Helper function to convert Game to CommunityGame
 function gameToCommunityGame(game: Game): CommunityGame {
-  // Determine href based on game characteristics
-  // Default to /community unless hardcoded for specific games
-  const hasServers = game.slug === "palworld"; // Temporary: only Palworld has servers for now
-
-  // Hardcoded redirects for specific games
-  const hardcodedHrefs: Record<string, CommunityGame["href"]> = {
-    palworld: "/servers",
-    "where-winds-meet": "/guilds",
-  };
-
-  const isForever = isWoWForever(game);
-  const href = isForever ? "/community" : hardcodedHrefs[game.slug] || "/community";
-
-  // Map href to subtitle for tooltip consistency
-  const hrefToSubtitle: Record<CommunityGame["href"], string> = {
-    "/servers": "Servers",
-    "/tournaments": "Tournaments",
-    "/guilds": "Guilds",
-    "/community": "Community",
-  };
-
   return {
     id: game.id,
+    slug: game.slug,
     label: game.display_name,
     searchText: `${game.display_name} ${game.name} ${game.slug}`.toLowerCase(),
     icon: game.icon || "/BR Text white.png", // Fallback icon if none provided
-    hasServers,
-    isWoWForever: isForever,
-    subtitle: hasServers ? undefined : hrefToSubtitle[href],
-    href,
+    hasServers: game.slug === "palworld", // Temporary: only Palworld has servers for now
+    isWoWForever: isWoWForever(game),
   };
 }
 
@@ -75,7 +53,7 @@ const FloatingGameIcon = memo(function FloatingGameIcon({
       </span>
     )
   ) : (
-    <span>{launchCountdown ? "Launch details" : game.subtitle}</span>
+    <span>{launchCountdown ? "Launch details" : "View game"}</span>
   );
 
   const contents = (
